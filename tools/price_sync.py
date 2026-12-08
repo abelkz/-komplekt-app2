@@ -286,6 +286,19 @@ def kaspi_sellers(kaspi_id):
     return found
 
 
+def is_kaspi_listing(s):
+    """Поставщик — объявление площадки, а не живая компания.
+
+    Одной пометки в описании мало: `about` поставщик правит сам в своём
+    кабинете. Вписав туда «Объявление на Kaspi.kz», он отдал бы свои цены
+    и адрес сайта ночной задаче — она переписала бы их данными чужого
+    продавца с площадки. У объявлений владельца нет никогда: их заводит
+    сама задача, а не человек из приложения (проверка безопасности
+    08.12.2026).
+    """
+    return KASPI_MARK in (s.get('about') or '') and s.get('owner_id') is None
+
+
 def kaspi_websites(mine, marked):
     """Адрес «Сайт» у продавцов Kaspi — для версии приложения из стора.
 
@@ -341,11 +354,11 @@ def kaspi_websites(mine, marked):
 
 def sync_kaspi():
     mine, code = fetch_all('/rest/v1/suppliers'
-                           '?select=id,name,about,website&order=id')
+                           '?select=id,name,about,website,owner_id&order=id')
     if code != 200 or mine is None:
         print(f'::error::Kaspi: поставщики не прочитались, HTTP {code}')
         return
-    marked = {s['id'] for s in mine if KASPI_MARK in (s.get('about') or '')}
+    marked = {s['id'] for s in mine if is_kaspi_listing(s)}
     if not marked:
         print('Kaspi: ни одного поставщика с пометкой площадки — пропуск.')
         return
@@ -488,10 +501,9 @@ def sync_kaspi():
 
     # Новые продавцы только что заведены — перечитываем список.
     fresh, code = fetch_all('/rest/v1/suppliers'
-                            '?select=id,name,about,website&order=id')
+                            '?select=id,name,about,website,owner_id&order=id')
     if code == 200 and fresh is not None:
-        kaspi_websites(fresh, {s['id'] for s in fresh
-                               if KASPI_MARK in (s.get('about') or '')})
+        kaspi_websites(fresh, {s['id'] for s in fresh if is_kaspi_listing(s)})
 
 
 def curl(args, timeout=90):
