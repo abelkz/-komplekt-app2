@@ -9,8 +9,9 @@ import '../domain/photo_match.dart';
 
 /// Поиск материалов по фотографии интерьера.
 ///
-/// Сама фотография уходит в серверную функцию `photo-search` — ключ Anthropic
-/// лежит там, в секретах Supabase, и в приложение не попадает.
+/// Сама фотография уходит в серверную функцию `photo-search` — ключ модели
+/// (OpenAI, запасной — Anthropic) лежит там, в секретах Supabase, и в
+/// приложение не попадает.
 class VisualSearchRepository {
   const VisualSearchRepository();
 
