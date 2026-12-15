@@ -235,12 +235,22 @@ Deno.serve(async (req) => {
 
   // Только вошедший пользователь: иначе платную модель может дёргать кто
   // угодно по URL и жечь бюджет.
+  const authHeader = req.headers.get("Authorization") ?? "";
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_ANON_KEY")!,
-    { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } },
+    { global: { headers: { Authorization: authHeader } } },
   );
-  const { data: { user } } = await supabase.auth.getUser();
+  // Токен передаём в getUser явно, а не полагаемся на то, что клиент сам
+  // достанет его из global.headers: так проверка не зависит от версии
+  // supabase-js и видна при чтении.
+  //
+  // Проверять функцию «от имени пользователя» из облачной песочницы Claude
+  // нельзя: её прокси подставляет в запросы к *.supabase.co свой служебный
+  // ключ вместо токена, и функция честно отвечает «Нужно войти». Это не
+  // поломка функции — проверять с телефона или из своего терминала.
+  const token = authHeader.replace(/^Bearer\s+/i, "");
+  const { data: { user } } = await supabase.auth.getUser(token);
   if (!user) return json({ error: "Нужно войти" }, 401);
 
   const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
